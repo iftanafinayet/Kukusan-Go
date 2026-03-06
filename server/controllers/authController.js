@@ -8,7 +8,17 @@ exports.register = async (req, res) => {
     const user = await User.create({ name, email, password, role });
     
     const token = user.getSignedJwtToken();
-    res.status(201).json({ success: true, token });
+    
+    // FIX: Kirim data user agar Frontend bisa simpan ke localStorage
+    res.status(201).json({ 
+      success: true, 
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
+    });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -30,7 +40,17 @@ exports.login = async (req, res) => {
     }
 
     const token = user.getSignedJwtToken();
-    res.status(200).json({ success: true, token });
+
+    // FIX: Kirim data user lengkap ke Frontend
+    res.status(200).json({ 
+      success: true, 
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: 'Server Error' });
   }

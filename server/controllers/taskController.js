@@ -11,26 +11,44 @@ exports.getTasks = async (req, res) => {
   }
 };
 
+exports.getUserProfileData = async (req, res) => {
+  try {
+    // Tugas yang diambil oleh user ini
+    const activeTasks = await Task.find({ 
+      performer: req.user.id, 
+      status: 'taken' 
+    });
+
+    // Riwayat tugas yang sudah diselesaikan oleh user ini
+    const historyTasks = await Task.find({ 
+      performer: req.user.id, 
+      status: 'completed' 
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { activeTasks, historyTasks }
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
+
 // 2. Buat tugas baru + Upload Cloudinary
 exports.createTask = async (req, res) => {
   try {
-    let imageUrl = '';
-    if (req.file) {
-      const fileBase64 = req.file.buffer.toString('base64');
-      const fileUri = `data:${req.file.mimetype};base64,${fileBase64}`;
-      const uploadResponse = await cloudinary.uploader.upload(fileUri, {
-        folder: 'kukusan-go-tasks'
-      });
-      imageUrl = uploadResponse.secure_url;
-    }
+    const { title, description, location, budget } = req.body;
 
     const task = await Task.create({
-      ...req.body,
-      budget: Number(req.body.budget),
-      imageUrl: imageUrl,
+      title,
+      description,
+      location,
+      budget: Number(budget), // Pastikan diconvert ke Number!
       user: req.user.id,
-      requesterName: req.user.name
+      requesterName: req.user.name,
+      imageUrl: req.body.imageUrl || ""
     });
+
     res.status(201).json({ success: true, data: task });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
@@ -48,10 +66,24 @@ exports.getTaskById = async (req, res) => {
   }
 };
 
-// 4. Update status (Ambil tugas)
+// 4. Update Task
 exports.updateTaskStatus = async (req, res) => {
   try {
-    const task = await Task.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const { status } = req.body;
+    
+    // Cari tugasnya
+    let task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false });
+
+    // FIX: Jika status berubah jadi 'taken', simpan ID si pengambil (req.user.id)
+    if (status === 'taken') {
+      task.status = 'taken';
+      task.performer = req.user.id; //
+    } else {
+      task.status = status;
+    }
+
+    await task.save();
     res.status(200).json({ success: true, data: task });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
@@ -69,6 +101,64 @@ exports.getMyTasks = async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 };
+
+exports.submitReview = async (req, res) => {
+  try {
+    const { rating, comment } = req.body;
+    const task = await Task.findById(req.params.id);
+
+    if (!task) {
+      return res.status(404).json({ success: false, error: 'Tugas tidak ditemukan' });
+    }
+
+    // Grounding Check: Hanya pembuat tugas yang bisa kasih review
+    // task.user adalah ID pembuat tugas dari MongoDB
+    if (task.user.toString() !== req.user.id) {
+      return res.status(401).json({ success: false, error: 'Bukan wewenang Anda' });
+    }
+
+    // Update data review dan status
+    task.review = {
+      rating: Number(rating),
+      comment: comment,
+      createdAt: Date.now()
+    };
+    task.status = 'completed';
+
+    await task.save();
+    res.status(200).json({ success: true, data: task });
+  } catch (error) {
+    // Jika error masuk sini, status 400 akan dikirim
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
+
+// @desc    Ambil data performa tugas (aktif & history) untuk Profile
+// @route   GET /api/tasks/my-performance
+exports.getUserPerformance = async (req, res) => {
+  try {
+    // Tugas yang sedang dikerjakan user ini
+    const activeTasks = await Task.find({ 
+      performer: req.user.id, 
+      status: 'taken' 
+    }).sort('-createdAt');
+
+    // Riwayat tugas yang sudah diselesaikan oleh user ini
+    const historyTasks = await Task.find({ 
+      performer: req.user.id, 
+      status: 'completed' 
+    }).sort('-createdAt');
+
+    res.status(200).json({
+      success: true,
+      data: { activeTasks, historyTasks }
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
+
+
 
 // 6. Hapus tugas
 exports.deleteTask = async (req, res) => {

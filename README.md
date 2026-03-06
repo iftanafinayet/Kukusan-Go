@@ -6,7 +6,7 @@
 
 **Digitizing Community Coordination in Kukusan Beji**
 
-Kukusan-Go adalah platform **micro-task berbasis MERN Stack** yang dirancang untuk mempermudah koordinasi tugas harian di lingkungan padat penduduk sekitar **Universitas Indonesia**, khususnya wilayah **Kukusan Beji, Depok**.
+
 
 Platform ini memungkinkan warga dan mahasiswa untuk dengan mudah **memposting, mengambil, dan menyelesaikan tugas kecil**, seperti:
 

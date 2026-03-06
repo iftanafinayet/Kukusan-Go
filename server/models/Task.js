@@ -45,7 +45,12 @@ const TaskSchema = new mongoose.Schema({
     type: mongoose.Schema.ObjectId,
     ref: 'User' // ID user yang mengambil tugas
   },
-  imageUrl: { type: String }
+  imageUrl: { type: String },
+  review: {
+    rating: { type: Number, min: 1, max: 5},
+    comment: { type: String },
+    createdAt: { type: Date }
+  }
 });
 
 module.exports = mongoose.model('Task', TaskSchema);

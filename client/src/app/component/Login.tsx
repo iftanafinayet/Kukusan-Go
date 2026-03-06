@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, Mail, Lock, Loader2, ArrowLeft } from 'lucide-react';
-import { toast } from 'react-hot-toast'; // Import library notifikasi
+import { toast } from 'react-hot-toast';
 
 export function Login() {
   const navigate = useNavigate();
@@ -27,12 +27,12 @@ export function Login() {
       const data = await response.json();
 
       if (data.success) {
-        // Simpan token ke localStorage khas aplikasi MERN
+        // Simpan data ke localStorage
         localStorage.setItem('token', data.token);
-        
-        // Notifikasi sukses yang ramah untuk warga Beji
+        localStorage.setItem('userName', data.user.name);
+        localStorage.setItem('userId', data.user.id);
+
         toast.success('Selamat Datang di Kukusan-Go! 🚀');
-        
         navigate('/');
       } else {
         const errorMsg = data.error || 'Email atau password salah';
@@ -40,17 +40,18 @@ export function Login() {
         toast.error(errorMsg);
       }
     } catch (err) {
+      // Penutup catch untuk menangani error koneksi
       const connectionError = 'Gagal terhubung ke server. Pastikan backend menyala.';
       setError(connectionError);
       toast.error(connectionError);
     } finally {
+      // Penutup finally untuk mematikan state loading
       setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 flex flex-col px-6 py-12">
-      {/* Tombol Back */}
       <button 
         onClick={() => navigate('/')}
         className="mb-8 p-3 w-fit bg-white rounded-2xl shadow-sm border border-gray-100 active:scale-95 transition-all"
@@ -58,7 +59,6 @@ export function Login() {
         <ArrowLeft className="w-5 h-5 text-gray-600" />
       </button>
 
-      {/* Brand Header */}
       <div className="text-center mb-10">
         <h1 className="text-4xl font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent">
           Kukusan-Go
@@ -66,7 +66,6 @@ export function Login() {
         <p className="text-gray-500 font-medium mt-2">Masuk untuk membantu warga Beji</p>
       </div>
 
-      {/* Form Card */}
       <div className="bg-white/80 backdrop-blur-xl rounded-[32px] p-8 shadow-2xl shadow-orange-500/10 border border-white/50">
         {error && (
           <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-xs font-bold rounded-r-xl">
@@ -131,7 +130,6 @@ export function Login() {
         </div>
       </div>
 
-      {/* Footer Note */}
       <p className="mt-auto text-center text-[10px] text-gray-400 font-bold uppercase tracking-[2px]">
         Built for CCIT FTUI Community
       </p>

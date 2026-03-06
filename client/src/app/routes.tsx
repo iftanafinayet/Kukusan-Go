@@ -5,6 +5,7 @@ import { TaskDetail } from './component/TaskDetail';
 import { Login } from './component/Login';
 import { Register } from './component/Register';
 import { MyTasks } from './component/myTasks';
+import { Profile } from './component/Profile';
 
 export const AppRoutes = () => {
   return (
@@ -15,6 +16,7 @@ export const AppRoutes = () => {
       <Route path="/create" element={<CreateTask />} />
       <Route path="/task/:id" element={<TaskDetail />} />
       <Route path="/my-tasks" element={<MyTasks />} />
+      <Route path="/profile" element={<Profile />} />
     </Routes>
   );
 };

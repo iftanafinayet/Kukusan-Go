@@ -1,7 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, User, Clock, CheckCircle, DollarSign, Info, Loader2, Image as ImageIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { ArrowLeft, MapPin, User, Clock, CheckCircle, DollarSign, Info, Loader2, Image as ImageIcon, Send, Star } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-hot-toast';
+import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:5000');
 
 interface ITask {
   _id: string;
@@ -11,8 +14,18 @@ interface ITask {
   budget: number;
   status: string;
   requesterName: string;
+  user: any; // Bisa string atau object dari backend
   createdAt: string;
   imageUrl?: string;
+  review?: {
+    rating: number;
+    comment: string;
+  };
+}
+
+interface IMessage {
+  sender: string;
+  text: string;
 }
 
 export function TaskDetail() {
@@ -21,6 +34,17 @@ export function TaskDetail() {
   const [task, setTask] = useState<ITask | null>(null);
   const [loading, setLoading] = useState(true);
   const [accepted, setAccepted] = useState(false);
+  
+  const [messages, setMessages] = useState<IMessage[]>([]);
+  const [inputText, setInputText] = useState('');
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  // FIX: Pastikan currentUserId diambil dengan benar
+  const currentUserId = localStorage.getItem('userId');
 
   useEffect(() => {
     const fetchTaskDetail = async () => {
@@ -29,8 +53,8 @@ export function TaskDetail() {
         const json = await response.json();
         if (json.success) {
           setTask(json.data);
-          // Jika status sudah taken, anggap sudah accepted secara UI
-          if (json.data.status === 'taken') setAccepted(true);
+          if (json.data.status === 'taken' || json.data.status === 'completed') setAccepted(true);
+          socket.emit('join_task', id);
         }
       } catch (error) {
         toast.error('Gagal memuat detail tugas');
@@ -39,18 +63,30 @@ export function TaskDetail() {
       }
     };
     fetchTaskDetail();
+
+    socket.on('receive_message', (data: IMessage) => {
+      setMessages((prev) => [...prev, data]);
+    });
+
+    return () => { socket.off('receive_message'); };
   }, [id]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
-  const formatDateTime = (dateString: string) => {
-    return new Intl.DateTimeFormat('id-ID', {
-      dateStyle: 'medium', timeStyle: 'short',
-    }).format(new Date(dateString));
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputText.trim()) return;
+
+    const newMessage = {
+      taskId: id,
+      sender: localStorage.getItem('userName') || 'Warga',
+      text: inputText
+    };
+
+    socket.emit('send_message', newMessage);
+    setInputText('');
   };
 
   const handleAcceptTask = async () => {
@@ -70,12 +106,63 @@ export function TaskDetail() {
       const json = await response.json();
       if (json.success) {
         setAccepted(true);
-        toast.success('Berhasil! Segera hubungi pemberi tugas.');
-        setTimeout(() => navigate('/'), 2000);
+        setTask(json.data);
+        toast.success('Berhasil! Koordinasi lewat chat di bawah.');
+      } else {
+        toast.error(json.error || 'Gagal mengambil tugas');
       }
     } catch (error) {
       toast.error('Koneksi bermasalah');
     }
+  };
+
+  const handleSubmitReview = async () => {
+    const token = localStorage.getItem('token');
+    
+    // Validasi sebelum kirim (Pencegahan Error 400)
+    if (!token) { toast.error('Sesi berakhir, silakan login kembali'); return; }
+    if (!rating) { toast.error('Rating wajib diisi'); return; }
+
+    setSubmittingReview(true);
+    try {
+      const response = await fetch(`http://localhost:5000/api/tasks/${id}/review`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          rating: Number(rating), // Pastikan Number
+          comment: comment.trim() 
+        }),
+      });
+
+      const json = await response.json();
+      
+      if (response.ok && json.success) {
+        setTask(json.data);
+        toast.success('Tugas selesai! Terima kasih ulasannya.');
+      } else {
+        // Tampilkan pesan error spesifik dari backend
+        toast.error(json.error || `Error ${response.status}: Bad Request`);
+      }
+    } catch (error) {
+      toast.error('Gagal menyambung ke server');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatDateTime = (dateString: string) => {
+    return new Intl.DateTimeFormat('id-ID', {
+      dateStyle: 'medium', timeStyle: 'short',
+    }).format(new Date(dateString));
   };
 
   if (loading) return (
@@ -94,6 +181,10 @@ export function TaskDetail() {
     </div>
   );
 
+  // FIX: Komparasi ID Pembuat Tugas
+  // Kita ubah ke String semua supaya pasti cocok
+  const isOwner = task.user?.toString() === currentUserId?.toString();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-32">
       <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/80 border-b border-white/20 shadow-lg">
@@ -105,7 +196,6 @@ export function TaskDetail() {
         </div>
       </div>
 
-      {/* RENDER FOTO SESUAI DESAIN KAMU */}
       {task.imageUrl ? (
         <div className="w-full h-72 bg-gray-200 overflow-hidden relative">
           <img src={task.imageUrl} alt={task.title} className="w-full h-full object-cover" />
@@ -114,7 +204,7 @@ export function TaskDetail() {
           </div>
         </div>
       ) : (
-        <div className="relative w-full h-64 bg-gradient-to-br from-orange-400 to-orange-200 overflow-hidden flex items-center justify-center">
+        <div className="relative w-full h-64 bg-gradient-to-br from-orange-400 to-orange-200 overflow-hidden flex items-center justify-center border-b border-orange-100">
           <div className="text-center backdrop-blur-sm bg-white/30 px-8 py-6 rounded-3xl border border-white/50 shadow-2xl">
             <MapPin className="w-8 h-8 text-[#FF8C00] mx-auto mb-2" />
             <p className="font-black text-gray-800 text-lg">{task.location}</p>
@@ -122,10 +212,14 @@ export function TaskDetail() {
         </div>
       )}
 
-      {/* SISA UI TETAP SAMA */}
       <div className="px-5 py-6 space-y-5">
         <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
-          <h2 className="text-2xl font-black mb-4 text-gray-800 leading-tight">{task.title}</h2>
+          <div className="flex justify-between items-start mb-4">
+            <h2 className="text-2xl font-black text-gray-800 leading-tight flex-1">{task.title}</h2>
+            {task.status === 'completed' && (
+              <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ml-2 whitespace-nowrap">Selesai</span>
+            )}
+          </div>
           <div className="flex items-center gap-3 p-4 bg-orange-50 rounded-2xl border border-orange-100">
             <DollarSign className="w-6 h-6 text-[#FF8C00]" />
             <div>
@@ -143,6 +237,81 @@ export function TaskDetail() {
           <p className="text-gray-600 leading-relaxed font-medium">{task.description}</p>
         </div>
 
+        {/* SECTION CHAT KOORDINASI */}
+        <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1.5 h-6 bg-[#FF8C00] rounded-full"></div>
+            <h3 className="font-black text-gray-800">Chat Koordinasi</h3>
+          </div>
+          <div className="h-64 overflow-y-auto mb-4 space-y-3 p-2 border-b border-gray-50 scrollbar-hide">
+            {messages.length === 0 ? (
+              <p className="text-center text-gray-400 text-sm py-10 italic">Belum ada percakapan...</p>
+            ) : (
+              messages.map((msg, idx) => (
+                <div key={idx} className={`flex flex-col ${msg.sender === localStorage.getItem('userName') ? 'items-end' : 'items-start'}`}>
+                  <span className="text-[10px] font-black text-gray-400 uppercase mb-1">{msg.sender}</span>
+                  <div className={`px-4 py-2 rounded-2xl max-w-[80%] text-sm font-medium ${msg.sender === localStorage.getItem('userName') ? 'bg-[#FF8C00] text-white rounded-tr-none shadow-md shadow-orange-200' : 'bg-gray-100 text-gray-800 rounded-tl-none'}`}>
+                    {msg.text}
+                  </div>
+                </div>
+              ))
+            )}
+            <div ref={chatEndRef} />
+          </div>
+          <form onSubmit={handleSendMessage} className="flex gap-2">
+            <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Tulis pesan..." className="flex-1 bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#FF8C00] outline-none"/>
+            <button type="submit" className="p-3 bg-[#FF8C00] text-white rounded-2xl active:scale-95 transition-all shadow-lg shadow-orange-500/20"><Send className="w-5 h-5" /></button>
+          </form>
+        </div>
+
+        {/* SECTION REVIEW FIX */}
+        {task.status === 'taken' && isOwner && (
+          <div className="bg-white rounded-[32px] p-6 shadow-xl border-2 border-emerald-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1.5 h-6 bg-emerald-500 rounded-full"></div>
+              <h3 className="font-black text-gray-800">Selesaikan Tugas</h3>
+            </div>
+            
+            <div className="flex gap-2 mb-5 justify-center bg-gray-50 py-4 rounded-2xl">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button key={star} onClick={() => setRating(star)} className="active:scale-125 transition-all">
+                  <Star className={`w-8 h-8 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                </button>
+              ))}
+            </div>
+
+            <textarea 
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Berikan ulasan singkat..." 
+              className="w-full bg-gray-50 border-none rounded-2xl p-4 text-sm mb-4 outline-none focus:ring-2 focus:ring-emerald-500 min-h-[100px]"
+            />
+
+            <button
+              onClick={handleSubmitReview}
+              disabled={submittingReview}
+              className="w-full py-4 bg-emerald-500 text-white rounded-2xl font-black shadow-lg shadow-emerald-500/20 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+            >
+              {submittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Selesaikan & Kirim Ulasan'}
+            </button>
+          </div>
+        )}
+
+        {task.status === 'completed' && task.review && (
+          <div className="bg-emerald-50 rounded-[32px] p-6 border border-emerald-100 shadow-sm">
+            <div className="flex items-center gap-2 mb-3">
+              <CheckCircle className="w-5 h-5 text-emerald-600" />
+              <h3 className="font-black text-emerald-800">Ulasan Selesai</h3>
+            </div>
+            <div className="flex gap-1 mb-2">
+              {[...Array(task.review.rating)].map((_, i) => (
+                <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+              ))}
+            </div>
+            <p className="text-gray-700 text-sm font-medium italic">"{task.review.comment}"</p>
+          </div>
+        )}
+
         <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100 space-y-4">
           <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
             <User className="w-5 h-5 text-gray-400" />
@@ -159,15 +328,6 @@ export function TaskDetail() {
             </div>
           </div>
         </div>
-
-        {accepted && (
-          <div className="bg-emerald-50 rounded-[32px] p-6 border-2 border-emerald-500 shadow-xl animate-bounce">
-            <div className="flex items-center gap-4">
-              <CheckCircle className="w-8 h-8 text-emerald-600" />
-              <p className="font-black text-emerald-800 text-lg">Tugas Diterima! Cek "Tugas Saya"</p>
-            </div>
-          </div>
-        )}
       </div>
 
       {!accepted && task.status === 'open' && (
