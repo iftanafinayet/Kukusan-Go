@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   MapPin, Plus, ChevronDown, TrendingUp, Zap, LogOut, User as UserIcon, Star, Loader2 
 } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
 interface ITask {
   _id: string;
@@ -12,6 +13,7 @@ interface ITask {
   budget: number;
   status: string;
   requesterName: string;
+  user: string; // ID Pembuat Tugas
   createdAt: string;
   review?: {
     rating: number;
@@ -24,38 +26,72 @@ export function HomeFeed() {
   const [tasks, setTasks] = useState<ITask[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userName, setUserName] = useState<string>('Tamu'); // Default jika belum login
+  const [userName, setUserName] = useState<string>('Tamu');
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null); // State ID Nayet
   const [selectedLocation, setSelectedLocation] = useState<string>('Semua Lokasi');
   const [showLocationMenu, setShowLocationMenu] = useState(false);
 
   const locations = ['Gang H. Amat', 'Kukusan Teknik', 'Kukusan Kelurahan', 'Jalan Palakali'];
 
   useEffect(() => {
-    // 1. Ambil status login dan nama dari localStorage
     const token = localStorage.getItem('token');
     const storedName = localStorage.getItem('userName');
+    const storedId = localStorage.getItem('userId');
     
     setIsLoggedIn(!!token);
     if (token && storedName) {
       setUserName(storedName);
+      setCurrentUserId(storedId); // Simpan ID untuk validasi
     }
-
-    const fetchTasks = async () => {
-      try {
-        const response = await fetch('http://localhost:5000/api/tasks');
-        const json = await response.json();
-        if (json.success) {
-          setTasks(json.data);
-        }
-      } catch (error) {
-        console.error('Gagal mengambil data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
 
     fetchTasks();
   }, []);
+
+  const fetchTasks = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/tasks');
+      const json = await response.json();
+      if (json.success) {
+        setTasks(json.data);
+      }
+    } catch (error) {
+      toast.error('Gagal mengambil data dari server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTakeTask = async (e: React.MouseEvent, taskId: string) => {
+    e.stopPropagation(); 
+    const token = localStorage.getItem('token');
+    
+    if (!token) {
+      toast.error('Login dulu untuk ambil tugas ya!');
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const res = await fetch(`http://localhost:5000/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'taken' })
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        toast.success('Tugas berhasil diambil! 🛵');
+        navigate('/profile');
+      } else {
+        toast.error(json.error || 'Gagal mengambil tugas');
+      }
+    } catch (err) {
+      toast.error('Koneksi server bermasalah');
+    }
+  };
 
   const handleLogout = () => {
     localStorage.clear();
@@ -81,13 +117,11 @@ export function HomeFeed() {
     const diffMins = Math.floor(diffMs / 60000);
     if (diffMins < 1) return `Baru saja`;
     if (diffMins < 60) return `${diffMins} mnt lalu`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)} jam lalu`;
-    return `${Math.floor(diffMins / 1440)} hari lalu`;
+    return `${Math.floor(diffMins / 60)} jam lalu`;
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-24 text-gray-800">
-      {/* Top Profile Bar - SEKARANG DINAMIS */}
       <div className="sticky top-0 z-20 backdrop-blur-xl bg-white/80 border-b border-gray-100 shadow-sm">
         <div className="px-5 py-4 flex items-center justify-between">
           <div 
@@ -99,9 +133,7 @@ export function HomeFeed() {
             </div>
             <div>
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Profil Saya</p>
-              <p className="text-sm font-bold text-gray-700">
-                {isLoggedIn ? userName : 'Tamu'}
-              </p>
+              <p className="text-sm font-bold text-gray-700">{isLoggedIn ? userName : 'Tamu'}</p>
             </div>
           </div>
           
@@ -116,7 +148,6 @@ export function HomeFeed() {
           )}
         </div>
 
-        {/* Brand & Stats Header */}
         <div className="px-5 py-5">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -147,7 +178,6 @@ export function HomeFeed() {
         </div>
       </div>
 
-      {/* Task Feed */}
       <div className="px-5 pt-6 space-y-5">
         {loading ? (
           <div className="text-center py-20"><Loader2 className="w-8 h-8 text-[#FF8C00] animate-spin mx-auto" /></div>
@@ -186,9 +216,28 @@ export function HomeFeed() {
                 <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Upah</p>
                 <div className="text-xl font-black text-[#FF8C00]">{formatCurrency(task.budget)}</div>
               </div>
-              <button className={`px-6 py-3 rounded-2xl font-black text-sm shadow-lg transition-all active:scale-95 ${task.status === 'completed' ? 'bg-gray-100 text-gray-400' : 'bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white shadow-orange-500/20'}`}>
-                {task.status === 'completed' ? 'Selesai' : 'Ambil'}
-              </button>
+              
+              {/* LOGIKA TOMBOL AMBIL DENGAN PROTEKSI TUGAS SENDIRI */}
+              {task.status === 'open' ? (
+                <>
+                  {task.user === currentUserId ? (
+                    <div className="px-6 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                      Tugas Milikmu
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={(e) => handleTakeTask(e, task._id)}
+                      className="px-8 py-3 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-2xl font-black text-sm shadow-lg shadow-orange-500/20 transition-all active:scale-95"
+                    >
+                      Ambil
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="px-6 py-3 bg-gray-100 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                  {task.status === 'completed' ? 'Selesai' : 'Diambil'}
+                </div>
+              )}
             </div>
           </div>
         ))}

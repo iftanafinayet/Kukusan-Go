@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, User, Clock, CheckCircle, DollarSign, Info, Loader2, Image as ImageIcon, Send, Star } from 'lucide-react';
+import { ArrowLeft, MapPin, User, Clock, CheckCircle, DollarSign, Info, Loader2, Image as ImageIcon, Send, Star, AlertCircle } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-hot-toast';
 import { io } from 'socket.io-client';
@@ -14,7 +14,7 @@ interface ITask {
   budget: number;
   status: string;
   requesterName: string;
-  user: any; // Bisa string atau object dari backend
+  user: any; 
   createdAt: string;
   imageUrl?: string;
   review?: {
@@ -43,7 +43,7 @@ export function TaskDetail() {
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  // FIX: Pastikan currentUserId diambil dengan benar
+  // Ambil ID Nayet untuk pengecekan kepemilikan
   const currentUserId = localStorage.getItem('userId');
 
   useEffect(() => {
@@ -53,7 +53,10 @@ export function TaskDetail() {
         const json = await response.json();
         if (json.success) {
           setTask(json.data);
+          // Jika status sudah diambil atau selesai, anggap sudah diterima
           if (json.data.status === 'taken' || json.data.status === 'completed') setAccepted(true);
+          
+          // Bergabung ke room tugas
           socket.emit('join_task', id);
         }
       } catch (error) {
@@ -64,11 +67,20 @@ export function TaskDetail() {
     };
     fetchTaskDetail();
 
+    // LOGIC BARU: Memuat pesan lama dari database saat pertama join
+    socket.on('load_messages', (oldMessages: IMessage[]) => {
+      setMessages(oldMessages);
+    });
+
+    // Listener pesan real-time tetap ada
     socket.on('receive_message', (data: IMessage) => {
       setMessages((prev) => [...prev, data]);
     });
 
-    return () => { socket.off('receive_message'); };
+    return () => { 
+      socket.off('load_messages'); // Bersihkan listener saat unmount
+      socket.off('receive_message'); 
+    };
   }, [id]);
 
   useEffect(() => {
@@ -85,11 +97,18 @@ export function TaskDetail() {
       text: inputText
     };
 
+    // Dikirim ke backend untuk disimpan di MongoDB
     socket.emit('send_message', newMessage);
     setInputText('');
   };
 
   const handleAcceptTask = async () => {
+    // Keamanan tambahan: Cek isOwner sebelum fetch
+    if (isOwner) {
+      toast.error('Gak boleh ambil tugas sendiri ya, Nayet! 🛵');
+      return;
+    }
+
     const token = localStorage.getItem('token');
     if (!token) { navigate('/login'); return; }
 
@@ -118,11 +137,8 @@ export function TaskDetail() {
 
   const handleSubmitReview = async () => {
     const token = localStorage.getItem('token');
-    
-    // Validasi sebelum kirim (Pencegahan Error 400)
     if (!token) { toast.error('Sesi berakhir, silakan login kembali'); return; }
-    if (!rating) { toast.error('Rating wajib diisi'); return; }
-
+    
     setSubmittingReview(true);
     try {
       const response = await fetch(`http://localhost:5000/api/tasks/${id}/review`, {
@@ -132,19 +148,17 @@ export function TaskDetail() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ 
-          rating: Number(rating), // Pastikan Number
+          rating: Number(rating),
           comment: comment.trim() 
         }),
       });
 
       const json = await response.json();
-      
       if (response.ok && json.success) {
         setTask(json.data);
         toast.success('Tugas selesai! Terima kasih ulasannya.');
       } else {
-        // Tampilkan pesan error spesifik dari backend
-        toast.error(json.error || `Error ${response.status}: Bad Request`);
+        toast.error(json.error || 'Gagal mengirim ulasan');
       }
     } catch (error) {
       toast.error('Gagal menyambung ke server');
@@ -181,8 +195,7 @@ export function TaskDetail() {
     </div>
   );
 
-  // FIX: Komparasi ID Pembuat Tugas
-  // Kita ubah ke String semua supaya pasti cocok
+  // Variabel penentu apakah Nayet adalah pembuat tugas ini
   const isOwner = task.user?.toString() === currentUserId?.toString();
 
   return (
@@ -196,15 +209,16 @@ export function TaskDetail() {
         </div>
       </div>
 
+      {/* Tampilan Header (Gambar atau Lokasi) */}
       {task.imageUrl ? (
         <div className="w-full h-72 bg-gray-200 overflow-hidden relative">
           <img src={task.imageUrl} alt={task.title} className="w-full h-full object-cover" />
           <div className="absolute bottom-4 left-4 px-4 py-2 bg-black/50 backdrop-blur-md rounded-xl text-white text-xs font-bold flex items-center gap-2">
-            <ImageIcon className="w-3 h-3" /> Foto Lokasi/Barang
+            <ImageIcon className="w-3 h-3" /> Foto Lokasi
           </div>
         </div>
       ) : (
-        <div className="relative w-full h-64 bg-gradient-to-br from-orange-400 to-orange-200 overflow-hidden flex items-center justify-center border-b border-orange-100">
+        <div className="relative w-full h-64 bg-gradient-to-br from-orange-400 to-orange-200 overflow-hidden flex items-center justify-center">
           <div className="text-center backdrop-blur-sm bg-white/30 px-8 py-6 rounded-3xl border border-white/50 shadow-2xl">
             <MapPin className="w-8 h-8 text-[#FF8C00] mx-auto mb-2" />
             <p className="font-black text-gray-800 text-lg">{task.location}</p>
@@ -213,6 +227,7 @@ export function TaskDetail() {
       )}
 
       <div className="px-5 py-6 space-y-5">
+        {/* Info Utama */}
         <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
           <div className="flex justify-between items-start mb-4">
             <h2 className="text-2xl font-black text-gray-800 leading-tight flex-1">{task.title}</h2>
@@ -229,6 +244,7 @@ export function TaskDetail() {
           </div>
         </div>
 
+        {/* Deskripsi */}
         <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-1.5 h-6 bg-[#FF8C00] rounded-full"></div>
@@ -237,41 +253,42 @@ export function TaskDetail() {
           <p className="text-gray-600 leading-relaxed font-medium">{task.description}</p>
         </div>
 
-        {/* SECTION CHAT KOORDINASI */}
-        <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-6 bg-[#FF8C00] rounded-full"></div>
-            <h3 className="font-black text-gray-800">Chat Koordinasi</h3>
-          </div>
-          <div className="h-64 overflow-y-auto mb-4 space-y-3 p-2 border-b border-gray-50 scrollbar-hide">
-            {messages.length === 0 ? (
-              <p className="text-center text-gray-400 text-sm py-10 italic">Belum ada percakapan...</p>
-            ) : (
-              messages.map((msg, idx) => (
-                <div key={idx} className={`flex flex-col ${msg.sender === localStorage.getItem('userName') ? 'items-end' : 'items-start'}`}>
-                  <span className="text-[10px] font-black text-gray-400 uppercase mb-1">{msg.sender}</span>
-                  <div className={`px-4 py-2 rounded-2xl max-w-[80%] text-sm font-medium ${msg.sender === localStorage.getItem('userName') ? 'bg-[#FF8C00] text-white rounded-tr-none shadow-md shadow-orange-200' : 'bg-gray-100 text-gray-800 rounded-tl-none'}`}>
-                    {msg.text}
+        {/* Chat Koordinasi (Muncul jika sudah diambil) */}
+        {(accepted || isOwner) && (
+          <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1.5 h-6 bg-[#FF8C00] rounded-full"></div>
+              <h3 className="font-black text-gray-800">Chat Koordinasi</h3>
+            </div>
+            <div className="h-64 overflow-y-auto mb-4 space-y-3 p-2 border-b border-gray-50 scrollbar-hide">
+              {messages.length === 0 ? (
+                <p className="text-center text-gray-400 text-sm py-10 italic">Belum ada percakapan...</p>
+              ) : (
+                messages.map((msg, idx) => (
+                  <div key={idx} className={`flex flex-col ${msg.sender === localStorage.getItem('userName') ? 'items-end' : 'items-start'}`}>
+                    <span className="text-[10px] font-black text-gray-400 uppercase mb-1">{msg.sender}</span>
+                    <div className={`px-4 py-2 rounded-2xl max-w-[80%] text-sm font-medium ${msg.sender === localStorage.getItem('userName') ? 'bg-[#FF8C00] text-white rounded-tr-none shadow-md shadow-orange-200' : 'bg-gray-100 text-gray-800 rounded-tl-none'}`}>
+                      {msg.text}
+                    </div>
                   </div>
-                </div>
-              ))
-            )}
-            <div ref={chatEndRef} />
+                ))
+              )}
+              <div ref={chatEndRef} />
+            </div>
+            <form onSubmit={handleSendMessage} className="flex gap-2">
+              <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Tulis pesan..." className="flex-1 bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#FF8C00] outline-none"/>
+              <button type="submit" className="p-3 bg-[#FF8C00] text-white rounded-2xl active:scale-95 transition-all shadow-lg shadow-orange-500/20"><Send className="w-5 h-5" /></button>
+            </form>
           </div>
-          <form onSubmit={handleSendMessage} className="flex gap-2">
-            <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Tulis pesan..." className="flex-1 bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#FF8C00] outline-none"/>
-            <button type="submit" className="p-3 bg-[#FF8C00] text-white rounded-2xl active:scale-95 transition-all shadow-lg shadow-orange-500/20"><Send className="w-5 h-5" /></button>
-          </form>
-        </div>
+        )}
 
-        {/* SECTION REVIEW FIX */}
+        {/* Panel Review untuk Pemilik Tugas */}
         {task.status === 'taken' && isOwner && (
-          <div className="bg-white rounded-[32px] p-6 shadow-xl border-2 border-emerald-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white rounded-[32px] p-6 shadow-xl border-2 border-emerald-100">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-1.5 h-6 bg-emerald-500 rounded-full"></div>
               <h3 className="font-black text-gray-800">Selesaikan Tugas</h3>
             </div>
-            
             <div className="flex gap-2 mb-5 justify-center bg-gray-50 py-4 rounded-2xl">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button key={star} onClick={() => setRating(star)} className="active:scale-125 transition-all">
@@ -279,24 +296,14 @@ export function TaskDetail() {
                 </button>
               ))}
             </div>
-
-            <textarea 
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Berikan ulasan singkat..." 
-              className="w-full bg-gray-50 border-none rounded-2xl p-4 text-sm mb-4 outline-none focus:ring-2 focus:ring-emerald-500 min-h-[100px]"
-            />
-
-            <button
-              onClick={handleSubmitReview}
-              disabled={submittingReview}
-              className="w-full py-4 bg-emerald-500 text-white rounded-2xl font-black shadow-lg shadow-emerald-500/20 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-            >
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Beri ulasan singkat..." className="w-full bg-gray-50 border-none rounded-2xl p-4 text-sm mb-4 outline-none focus:ring-2 focus:ring-emerald-500 min-h-[100px]"/>
+            <button onClick={handleSubmitReview} disabled={submittingReview} className="w-full py-4 bg-emerald-500 text-white rounded-2xl font-black shadow-lg shadow-emerald-500/20 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
               {submittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Selesaikan & Kirim Ulasan'}
             </button>
           </div>
         )}
 
+        {/* Tampilan Review Jika Sudah Selesai */}
         {task.status === 'completed' && task.review && (
           <div className="bg-emerald-50 rounded-[32px] p-6 border border-emerald-100 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
@@ -312,6 +319,7 @@ export function TaskDetail() {
           </div>
         )}
 
+        {/* Info Pembuat & Waktu */}
         <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100 space-y-4">
           <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
             <User className="w-5 h-5 text-gray-400" />
@@ -330,14 +338,22 @@ export function TaskDetail() {
         </div>
       </div>
 
+      {/* FOOTER ACTION: Kondisional berdasarkan kepemilikan */}
       {!accepted && task.status === 'open' && (
-        <div className="fixed bottom-0 left-0 right-0 backdrop-blur-xl bg-white/80 border-t border-gray-100 px-5 py-5 pb-8">
-          <button
-            onClick={handleAcceptTask}
-            className="w-full py-5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-[24px] font-black text-lg shadow-xl shadow-orange-500/40 active:scale-95 transition-all"
-          >
-            Terima Tugas Sekarang
-          </button>
+        <div className="fixed bottom-0 left-0 right-0 backdrop-blur-xl bg-white/80 border-t border-gray-100 px-5 py-5 pb-8 z-30">
+          {isOwner ? (
+            <div className="w-full py-5 bg-gray-100 text-gray-400 rounded-[24px] font-black flex items-center justify-center gap-3 border border-gray-200">
+              <AlertCircle className="w-5 h-5" />
+              <span className="uppercase text-xs tracking-widest">Tugas Milikmu Sendiri</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleAcceptTask}
+              className="w-full py-5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-[24px] font-black text-lg shadow-xl shadow-orange-500/40 active:scale-95 transition-all"
+            >
+              Terima Tugas Sekarang
+            </button>
+          )}
         </div>
       )}
     </div>

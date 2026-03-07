@@ -1,4 +1,3 @@
-const { truncates } = require('bcryptjs');
 const mongoose = require('mongoose');
 
 const TaskSchema = new mongoose.Schema({
@@ -28,29 +27,40 @@ const TaskSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  taskerName: {
-    type: String,
-    required: null
+  // Mengganti tasker menjadi performer agar sinkron dengan Profile & Controller
+  performer: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'User',
+    default: null
   },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
+  // User yang membuat tugas (pemohon)
   user: {
     type: mongoose.Schema.ObjectId,
     ref: 'User',
     required: true
   },
-  tasker: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'User' // ID user yang mengambil tugas
+  imageUrl: { 
+    type: String,
+    default: "" 
   },
-  imageUrl: { type: String },
   review: {
-    rating: { type: Number, min: 1, max: 5},
+    rating: { 
+      type: Number, 
+      min: 1, 
+      max: 5
+    },
     comment: { type: String },
     createdAt: { type: Date }
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
   }
+});
+
+// Virtual untuk mempermudah pemanggilan jika dibutuhkan di masa depan
+TaskSchema.virtual('isCompleted').get(function() {
+  return this.status === 'completed';
 });
 
 module.exports = mongoose.model('Task', TaskSchema);

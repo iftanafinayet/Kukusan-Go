@@ -1,22 +1,19 @@
 const express = require('express');
-const http = require('http'); // <--- TAMBAHKAN BARIS INI
+const http = require('http');
 const { Server } = require('socket.io'); 
 const dotenv = require('dotenv');
 const cors = require('cors');
-const cloudinary = require('cloudinary').v2;
+const Message = require('./models/Message'); // Pastikan model Message sudah dibuat
 
-
-
-// 1. LOAD ENV
 dotenv.config();
 
-// 2. DATABASE
 const connectDB = require('./config/db');
 connectDB();
 
 const app = express();
+app.use(cors());
+app.use(express.json());
 
-// 3. WRAP APP DENGAN HTTP SERVER (Untuk Socket.io)
 const server = http.createServer(app); 
 
 const io = new Server(server, {
@@ -26,26 +23,47 @@ const io = new Server(server, {
   }
 });
 
-// ... middleware app.use(cors()) dll tetap di bawahnya ...
-app.use(cors());
-app.use(express.json());
-
-// 4. SOCKET LOGIC
+// --- SOCKET LOGIC DENGAN DATABASE ---
 io.on('connection', (socket) => {
-  socket.on('join_task', (taskId) => {
+  console.log('User connected to Socket');
+
+  socket.on('join_task', async (taskId) => {
     socket.join(taskId);
+    console.log(`User join room: ${taskId}`);
+
+    // AMBIL CHAT LAMA DARI DATABASE SAAT USER MASUK
+    try {
+      const oldMessages = await Message.find({ taskId }).sort('createdAt');
+      socket.emit('load_messages', oldMessages); // Kirim riwayat ke user tersebut
+    } catch (err) {
+      console.error('Gagal memuat pesan lama:', err);
+    }
   });
 
-  socket.on('send_message', (data) => {
-    io.to(data.taskId).emit('receive_message', data);
+  socket.on('send_message', async (data) => {
+    try {
+      // SIMPAN KE DATABASE TERLEBIH DAHULU
+      const savedMsg = await Message.create({
+        taskId: data.taskId,
+        sender: data.sender,
+        text: data.text
+      });
+      
+      // KIRIM PESAN YANG SUDAH TERSIMPAN KE SEMUA ORANG DI ROOM
+      io.to(data.taskId).emit('receive_message', savedMsg);
+    } catch (err) {
+      console.error('Gagal menyimpan pesan:', err);
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('User disconnected');
   });
 });
 
-// ... routes tetap sama ...
 app.use('/api/tasks', require('./routes/taskRoutes'));
 app.use('/api/auth', require('./routes/authRoutes'));
 
-// 5. LISTEN PAKAI server, BUKAN app
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`🚀 Server & Socket running on port ${PORT}`);

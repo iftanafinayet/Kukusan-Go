@@ -1,68 +1,31 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const Task = require('../models/Task');
+const User = require('../models/User');
 
-// 1. Load env
-dotenv.config({ path: './.env' });
+dotenv.config();
 
-// 2. Data Palsu (Mock Data) khas Kukusan Beji
-const tasks = [
-  {
-    title: 'Bantu angkat Galon ke Lantai 3',
-    description: 'Tolong belikan galon Aqua di depan gang, antar ke Kosan Biru kamar 302. Galon kosong ada di depan pintu.',
-    location: 'Gang H. Amat, Kukusan',
-    budget: 5000,
-    requesterName: 'Budi Santoso'
-  },
-  {
-    title: 'Stut Motor Mogok',
-    description: 'Motor mogok di turunan Teknik, butuh stut sampai bengkel deket gerbang Kukusan.',
-    location: 'Kukusan Teknik (Kutek)',
-    budget: 15000,
-    requesterName: 'Andi UI'
-  },
-  {
-    title: 'Cari Kunci Motor Jatuh',
-    description: 'Kunci motor Vario jatuh di sekitar selokan depan warteg barokah. Ciri-ciri ada gantungan kunci anime.',
-    location: 'Jalan Palakali, Beji',
-    budget: 20000,
-    requesterName: 'Siti Aminah'
-  },
-  {
-    title: 'Titip Fotokopi Modul',
-    description: 'Tolong fotokopi modul di SNIPER, antar ke depan gerbang masuk UI yang kecil.',
-    location: 'Kukusan Kelurahan (Kukel)',
-    budget: 7000,
-    requesterName: 'Rian CS'
-  },
-  {
-    title: 'Bantu Pindahan Lemari',
-    description: 'Butuh 1 orang buat bantu angkat lemari baju ke mobil pick-up.',
-    location: 'Gang Haji Kodja',
-    budget: 25000,
-    requesterName: 'Ibu Kos Maya'
-  }
-];
-
-// 3. Fungsi Eksekusi
-const importData = async () => {
+const cleanDatabase = async () => {
   try {
-    // Koneksi ke DB
+    // 1. Koneksi ke MongoDB Atlas
     await mongoose.connect(process.env.MONGO_URI);
+    console.log('🔗 Terhubung ke MongoDB...');
 
-    // Bersihkan DB dulu (biar gak double)
+    // 2. Membersihkan semua data tugas
+    console.log('🗑️  Sedang membersihkan data Tugas (Tasks)...');
     await Task.deleteMany();
-    console.log('🗑️  Data lama dihapus...');
+    
+    // Opsional: Jika ingin menghapus user juga, buka komen di bawah
+    // await User.deleteMany();
 
-    // Masukkan data baru
-    await Task.insertMany(tasks);
-    console.log('✅ Data simulasi Kukusan-Go berhasil masuk!');
-
+    console.log('✅ Database berhasil dikosongkan!');
+    
+    // 3. Menutup koneksi secara aman
     process.exit();
   } catch (error) {
-    console.error(`❌ Error Seeder: ${error.message}`);
-    process.exit(1);
+    console.error(`❌ Error saat membersihkan data: ${error.message}`);
+    process.exit(1); // Keluar dengan kode error
   }
 };
 
-importData();
+cleanDatabase();
