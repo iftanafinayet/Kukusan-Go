@@ -199,11 +199,11 @@ export function TaskDetail() {
   const isOwner = task.user?.toString() === currentUserId?.toString();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-32">
-      <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/80 border-b border-white/20 shadow-lg">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 pb-32">
+      <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/90 border-b border-gray-100/80 shadow-sm">
         <div className="px-5 py-4 flex items-center gap-3">
           <button onClick={() => navigate('/')} className="p-2.5 hover:bg-gray-100 rounded-2xl active:scale-95 transition-all">
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
           <h1 className="text-lg font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent">Detail Tugas</h1>
         </div>
@@ -228,7 +228,7 @@ export function TaskDetail() {
 
       <div className="px-5 py-6 space-y-5">
         {/* Info Utama */}
-        <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
           <div className="flex justify-between items-start mb-4">
             <h2 className="text-2xl font-black text-gray-800 leading-tight flex-1">{task.title}</h2>
             {task.status === 'completed' && (
@@ -245,7 +245,7 @@ export function TaskDetail() {
         </div>
 
         {/* Deskripsi */}
-        <div className="bg-white rounded-[32px] p-6 shadow-xl border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-1.5 h-6 bg-[#FF8C00] rounded-full"></div>
             <h3 className="font-black text-gray-800">Deskripsi</h3>
@@ -276,23 +276,23 @@ export function TaskDetail() {
               <div ref={chatEndRef} />
             </div>
             <form onSubmit={handleSendMessage} className="flex gap-2">
-              <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Tulis pesan..." className="flex-1 bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#FF8C00] outline-none"/>
-              <button type="submit" className="p-3 bg-[#FF8C00] text-white rounded-2xl active:scale-95 transition-all shadow-lg shadow-orange-500/20"><Send className="w-5 h-5" /></button>
+              <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Tulis pesan..." className="flex-1 bg-gray-50 border-2 border-transparent rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-[#FF8C00] focus:outline-none transition-all"/>
+              <button type="submit" className="p-3 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-xl hover:shadow-md active:scale-95 transition-all"><Send className="w-5 h-5" /></button>
             </form>
           </div>
         )}
 
         {/* Panel Review untuk Pemilik Tugas */}
         {task.status === 'taken' && isOwner && (
-          <div className="bg-white rounded-[32px] p-6 shadow-xl border-2 border-emerald-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border-2 border-emerald-100">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-1.5 h-6 bg-emerald-500 rounded-full"></div>
               <h3 className="font-black text-gray-800">Selesaikan Tugas</h3>
             </div>
             <div className="flex gap-2 mb-5 justify-center bg-gray-50 py-4 rounded-2xl">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button key={star} onClick={() => setRating(star)} className="active:scale-125 transition-all">
-                  <Star className={`w-8 h-8 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                <button key={star} onClick={() => setRating(star)} className="hover:scale-110 active:scale-95 transition-transform">
+                  <Star className={`w-8 h-8 ${rating >= star ? 'fill-amber-400 text-amber-400' : 'text-gray-300 hover:text-gray-400'}`} />
                 </button>
               ))}
             </div>
@@ -305,7 +305,7 @@ export function TaskDetail() {
 
         {/* Tampilan Review Jika Sudah Selesai */}
         {task.status === 'completed' && task.review && (
-          <div className="bg-emerald-50 rounded-[32px] p-6 border border-emerald-100 shadow-sm">
+          <div className="bg-emerald-50/80 rounded-2xl p-6 border border-emerald-100">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle className="w-5 h-5 text-emerald-600" />
               <h3 className="font-black text-emerald-800">Ulasan Selesai</h3>
@@ -340,16 +340,16 @@ export function TaskDetail() {
 
       {/* FOOTER ACTION: Kondisional berdasarkan kepemilikan */}
       {!accepted && task.status === 'open' && (
-        <div className="fixed bottom-0 left-0 right-0 backdrop-blur-xl bg-white/80 border-t border-gray-100 px-5 py-5 pb-8 z-30">
+        <div className="fixed bottom-0 left-0 right-0 backdrop-blur-xl bg-white/95 border-t border-gray-100 px-5 py-5 pb-8 z-30 max-w-lg mx-auto">
           {isOwner ? (
-            <div className="w-full py-5 bg-gray-100 text-gray-400 rounded-[24px] font-black flex items-center justify-center gap-3 border border-gray-200">
+            <div className="w-full py-4 bg-gray-100 text-gray-500 rounded-2xl font-bold flex items-center justify-center gap-3 border border-gray-200">
               <AlertCircle className="w-5 h-5" />
-              <span className="uppercase text-xs tracking-widest">Tugas Milikmu Sendiri</span>
+              <span className="text-sm">Tugas Milikmu Sendiri</span>
             </div>
           ) : (
             <button
               onClick={handleAcceptTask}
-              className="w-full py-5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-[24px] font-black text-lg shadow-xl shadow-orange-500/40 active:scale-95 transition-all"
+              className="w-full py-4 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-2xl font-bold text-base shadow-lg shadow-orange-500/30 hover:shadow-xl hover:shadow-orange-500/40 active:scale-[0.99] transition-all"
             >
               Terima Tugas Sekarang
             </button>

@@ -23,7 +23,6 @@ export function CreateTask() {
     description: '',
     location: '',
     budget: '',
-    requesterName: '',
   });
 
   // Handle Perubahan Gambar
@@ -50,7 +49,6 @@ export function CreateTask() {
     formDataToSend.append('description', formData.description);
     formDataToSend.append('location', formData.location);
     formDataToSend.append('budget', formData.budget);
-    formDataToSend.append('requesterName', formData.requesterName);
     
     if (image) {
       formDataToSend.append('image', image);
@@ -96,14 +94,14 @@ export function CreateTask() {
     !loading;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-32">
-      <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/80 border-b border-white/20 shadow-lg">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 pb-32">
+      <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/90 border-b border-gray-100/80 shadow-sm">
         <div className="px-5 py-4 flex items-center gap-3">
           <button
             onClick={() => navigate('/')}
-            className="p-2.5 hover:bg-gray-100 rounded-2xl active:bg-gray-200 transition-all"
+            className="p-2.5 hover:bg-gray-100 rounded-2xl transition-colors active:scale-95"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
           <h1 className="text-lg font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent">
             Buat Tugas Baru
@@ -123,10 +121,10 @@ export function CreateTask() {
               </label>
               
               {!preview ? (
-                <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-3xl cursor-pointer hover:bg-orange-50 transition-all bg-white shadow-sm">
+                <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-200 rounded-2xl cursor-pointer hover:border-orange-300 hover:bg-orange-50/50 transition-all bg-white">
                   <div className="flex flex-col items-center justify-center pt-5 pb-6">
                     <ImagePlus className="w-10 h-10 text-gray-300 mb-2" />
-                    <p className="text-xs text-gray-500 font-bold tracking-wider">TAP UNTUK UNGGAH FOTO</p>
+                    <p className="text-xs text-gray-500 font-medium">TAP UNTUK UNGGAH FOTO (OPSIONAL)</p>
                   </div>
                   <input type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
                 </label>
@@ -173,7 +171,7 @@ export function CreateTask() {
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Jelaskan detail tugas..."
                 rows={4}
-                className="w-full px-5 py-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#FF8C00] transition-all resize-none font-medium shadow-sm"
+                className="w-full px-5 py-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#FF8C00] focus:ring-2 focus:ring-orange-500/20 transition-all resize-none font-medium"
                 required
               />
             </div>
@@ -212,7 +210,7 @@ export function CreateTask() {
                   value={formData.budget}
                   onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
                   placeholder="0"
-                  className="w-full pl-16 pr-5 py-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#FF8C00] transition-all font-bold text-lg shadow-sm"
+                  className="w-full pl-16 pr-5 py-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#FF8C00] focus:ring-2 focus:ring-orange-500/20 transition-all font-semibold text-lg"
                   required
                 />
               </div>
@@ -223,9 +221,9 @@ export function CreateTask() {
               <button
                 type="submit"
                 disabled={!isFormValid}
-                className={`w-full py-5 rounded-2xl font-black text-lg shadow-2xl transition-all flex items-center justify-center gap-2 ${
+                className={`w-full py-5 rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${
                   isFormValid
-                    ? 'bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white shadow-orange-500/40 active:scale-[0.98]'
+                    ? 'bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white shadow-lg shadow-orange-500/25 hover:shadow-xl hover:shadow-orange-500/30 active:scale-[0.99]'
                     : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                 }`}
               >

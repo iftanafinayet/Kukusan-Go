@@ -51,22 +51,22 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 flex flex-col px-6 py-12">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 flex flex-col px-6 py-10">
       <button 
         onClick={() => navigate('/')}
-        className="mb-8 p-3 w-fit bg-white rounded-2xl shadow-sm border border-gray-100 active:scale-95 transition-all"
+        className="mb-6 p-3 w-fit bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all active:scale-95"
       >
         <ArrowLeft className="w-5 h-5 text-gray-600" />
       </button>
 
-      <div className="text-center mb-10">
-        <h1 className="text-4xl font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent">
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent tracking-tight">
           Kukusan-Go
         </h1>
-        <p className="text-gray-500 font-medium mt-2">Masuk untuk membantu warga Beji</p>
+        <p className="text-gray-500 font-medium mt-2 text-sm">Masuk untuk membantu warga Beji</p>
       </div>
 
-      <div className="bg-white/80 backdrop-blur-xl rounded-[32px] p-8 shadow-2xl shadow-orange-500/10 border border-white/50">
+      <div className="bg-white/90 backdrop-blur-xl rounded-2xl p-8 shadow-xl shadow-orange-500/5 border border-gray-100/80">
         {error && (
           <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-xs font-bold rounded-r-xl">
             {error}
@@ -84,7 +84,7 @@ export function Login() {
               required
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-[#FF8C00] focus:outline-none transition-all font-medium"
+              className="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-[#FF8C00] focus:ring-2 focus:ring-orange-500/20 focus:outline-none transition-all font-medium"
               placeholder="nama@email.com"
             />
           </div>
@@ -99,7 +99,7 @@ export function Login() {
               required
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-[#FF8C00] focus:outline-none transition-all font-medium"
+              className="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-[#FF8C00] focus:ring-2 focus:ring-orange-500/20 focus:outline-none transition-all font-medium"
               placeholder="••••••••"
             />
           </div>
@@ -107,7 +107,7 @@ export function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-2xl font-black text-lg shadow-xl shadow-orange-500/30 active:scale-95 transition-all flex items-center justify-center gap-3"
+            className="w-full py-5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-2xl font-bold text-lg shadow-lg shadow-orange-500/25 hover:shadow-xl hover:shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-3 disabled:opacity-70"
           >
             {loading ? (
               <Loader2 className="w-6 h-6 animate-spin" />

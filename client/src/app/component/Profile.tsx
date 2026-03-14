@@ -95,35 +95,32 @@ export function Profile() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-32 text-gray-800">
-      {/* Header Profil */}
-      <div className="p-8 pt-16 text-center relative">
-        <div className="w-28 h-28 bg-gradient-to-tr from-[#FF8C00] to-[#FF6B00] rounded-[40px] mx-auto mb-6 flex items-center justify-center shadow-2xl shadow-orange-200 border-4 border-white">
-          <User className="w-14 h-14 text-white" />
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 pb-32 text-gray-800">
+      <div className="p-8 pt-12 text-center">
+        <div className="w-24 h-24 bg-gradient-to-br from-[#FF8C00] to-[#FF6B00] rounded-2xl mx-auto mb-5 flex items-center justify-center shadow-lg shadow-orange-500/25 ring-2 ring-white">
+          <User className="w-12 h-12 text-white" />
         </div>
-        <h1 className="text-3xl font-black text-gray-800 tracking-tight">{userName}</h1>
-        <p className="text-orange-600 text-sm font-black uppercase tracking-[3px] mt-2">Kukusan Beji Resident 🛵</p>
+        <h1 className="text-2xl font-black text-gray-800 tracking-tight">{userName}</h1>
+        <p className="text-orange-600 text-xs font-bold uppercase tracking-wider mt-1">Kukusan Beji Resident</p>
 
-        {/* Tombol Posting Tugas Baru */}
         <button 
           onClick={() => navigate('/create')}
-          className="mt-6 mx-auto flex items-center gap-2 px-6 py-3 bg-[#FF8C00] text-white rounded-2xl font-black text-xs shadow-lg shadow-orange-200 active:scale-95 transition-all"
+          className="mt-5 mx-auto flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-xl font-bold text-xs shadow-md shadow-orange-500/25 hover:shadow-lg hover:shadow-orange-500/30 active:scale-95 transition-all"
         >
-          <Plus className="w-4 h-4" /> POSTING TUGAS BARU
+          <Plus className="w-4 h-4" /> Posting Tugas Baru
         </button>
       </div>
 
-      {/* Tab Selector: Untuk memisahkan peranmu */}
-      <div className="px-6 mb-8 flex gap-2">
+      <div className="px-5 mb-6 flex gap-2">
         <button 
           onClick={() => setActiveTab('performer')}
-          className={`flex-1 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all ${activeTab === 'performer' ? 'bg-gray-800 text-white shadow-xl' : 'bg-white text-gray-400 border border-gray-100'}`}
+          className={`flex-1 py-3.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-all duration-200 ${activeTab === 'performer' ? 'bg-gray-800 text-white shadow-md' : 'bg-white text-gray-400 border border-gray-100 hover:border-gray-200'}`}
         >
           Tugas Yang Diambil
         </button>
         <button 
           onClick={() => setActiveTab('requester')}
-          className={`flex-1 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all ${activeTab === 'requester' ? 'bg-gray-800 text-white shadow-xl' : 'bg-white text-gray-400 border border-gray-100'}`}
+          className={`flex-1 py-3.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-all duration-200 ${activeTab === 'requester' ? 'bg-gray-800 text-white shadow-md' : 'bg-white text-gray-400 border border-gray-100 hover:border-gray-200'}`}
         >
           Tugas Buatan Saya
         </button>
@@ -146,13 +143,13 @@ export function Profile() {
               ) : (
                 <div className="space-y-4">
                   {data.activeTasks.map((task: ITask) => (
-                    <div key={task._id} onClick={() => navigate(`/task/${task._id}`)} className="bg-white p-6 rounded-[32px] shadow-xl border border-gray-50 active:scale-[0.98] transition-all cursor-pointer">
+                    <div key={task._id} onClick={() => navigate(`/task/${task._id}`)} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:border-orange-100/80 cursor-pointer active:scale-[0.99] transition-all duration-200">
                       <div className="flex justify-between items-start mb-4">
                         <div>
                           <h4 className="font-black text-gray-800">{task.title}</h4>
                           <p className="text-xl font-black text-[#FF8C00]">Rp {task.budget.toLocaleString()}</p>
                         </div>
-                        <button onClick={(e) => handleFinishTask(e, task._id)} className="bg-emerald-500 text-white p-3 rounded-2xl shadow-lg active:scale-90"><Check className="w-5 h-5" /></button>
+                        <button onClick={(e) => handleFinishTask(e, task._id)} className="bg-emerald-500 text-white p-2.5 rounded-xl shadow-md hover:bg-emerald-600 active:scale-95 transition-all"><Check className="w-5 h-5" /></button>
                       </div>
                       <span className="bg-orange-50 text-[#FF8C00] px-3 py-1 rounded-full text-[10px] font-black uppercase">Aktif</span>
                     </div>
@@ -172,7 +169,7 @@ export function Profile() {
               ) : (
                 <div className="space-y-4">
                   {data.historyTasks.map((task: ITask) => (
-                    <div key={task._id} className="bg-emerald-50/40 p-6 rounded-[32px] border border-emerald-100 flex justify-between items-center">
+                    <div key={task._id} className="bg-emerald-50/60 p-5 rounded-2xl border border-emerald-100 flex justify-between items-center">
                       <div>
                         <h4 className="font-bold text-gray-800 text-sm">{task.title}</h4>
                         <p className="text-[10px] text-emerald-600 font-black uppercase tracking-[2px] mt-1">Status: Selesai</p>
@@ -198,7 +195,7 @@ export function Profile() {
             ) : (
               <div className="space-y-4">
                 {data.myCreatedTasks.map((task: ITask) => (
-                  <div key={task._id} onClick={() => navigate(`/task/${task._id}`)} className="bg-white p-6 rounded-[32px] shadow-lg border border-gray-50 flex justify-between items-center">
+                  <div key={task._id} onClick={() => navigate(`/task/${task._id}`)} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:border-orange-100/80 cursor-pointer flex justify-between items-center transition-all duration-200">
                     <div>
                       <h4 className="font-black text-gray-800 text-sm">{task.title}</h4>
                       <div className="flex gap-2 mt-2">
@@ -219,15 +216,15 @@ export function Profile() {
         {/* Tombol Keluar */}
         <button 
           onClick={() => { localStorage.clear(); navigate('/login'); }}
-          className="w-full py-5 text-red-500 font-black text-sm hover:bg-red-50 rounded-[24px] transition-all uppercase tracking-widest mt-12"
+          className="w-full py-4 text-red-600 font-bold text-sm hover:bg-red-50 rounded-2xl transition-colors mt-10"
         >
-          Logout dari Akun
+          Keluar dari Akun
         </button>
       </div>
 
       {/* Floating Back Button */}
-      <button onClick={() => navigate('/')} className="fixed bottom-8 left-8 p-5 bg-white shadow-2xl rounded-full border border-gray-100 active:scale-90 transition-all z-30">
-        <ArrowLeft className="w-6 h-6 text-gray-800" />
+      <button onClick={() => navigate('/')} className="fixed bottom-8 left-6 p-4 bg-white shadow-lg rounded-full border border-gray-100 hover:shadow-xl hover:border-gray-200 active:scale-95 transition-all z-30">
+        <ArrowLeft className="w-5 h-5 text-gray-700" />
       </button>
     </div>
   );

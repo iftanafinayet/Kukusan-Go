@@ -142,11 +142,15 @@ exports.deleteTask = async (req, res) => {
   }
 };
 
-// @desc    Ambil tugas yang dibuat oleh user sendiri
-// @route   GET /api/tasks/my-tasks
+// @desc    Ambil tugas yang dibuat atau diambil oleh user
+// @route   GET /api/tasks/my-tasks?type=created|taken
 exports.getMyTasks = async (req, res) => {
   try {
-    const tasks = await Task.find({ user: req.user.id }).sort('-createdAt');
+    const { type } = req.query;
+    const filter = type === 'taken'
+      ? { performer: req.user.id }
+      : { user: req.user.id };
+    const tasks = await Task.find(filter).sort('-createdAt');
     res.status(200).json({ success: true, data: tasks });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

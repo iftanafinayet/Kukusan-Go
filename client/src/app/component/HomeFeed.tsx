@@ -121,56 +121,59 @@ export function HomeFeed() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50/30 pb-24 text-gray-800">
-      <div className="sticky top-0 z-20 backdrop-blur-xl bg-white/80 border-b border-gray-100 shadow-sm">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 pb-28 text-gray-800">
+      <div className="sticky top-0 z-20 backdrop-blur-xl bg-white/90 border-b border-gray-100/80 shadow-sm">
         <div className="px-5 py-4 flex items-center justify-between">
           <div 
             onClick={() => isLoggedIn && navigate('/profile')}
-            className={`flex items-center gap-3 ${isLoggedIn ? 'cursor-pointer active:scale-95 transition-all' : ''}`}
+            className={`flex items-center gap-3 ${isLoggedIn ? 'cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all duration-200' : ''}`}
           >
-            <div className="w-10 h-10 bg-gradient-to-tr from-[#FF8C00] to-[#FF6B00] rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+            <div className="w-10 h-10 bg-gradient-to-br from-[#FF8C00] to-[#FF6B00] rounded-2xl flex items-center justify-center shadow-md shadow-orange-500/25 ring-2 ring-white">
               <UserIcon className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Profil Saya</p>
-              <p className="text-sm font-bold text-gray-700">{isLoggedIn ? userName : 'Tamu'}</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Profil Saya</p>
+              <p className="text-sm font-bold text-gray-800">{isLoggedIn ? userName : 'Tamu'}</p>
             </div>
           </div>
           
           {isLoggedIn ? (
-            <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl text-xs font-black hover:bg-red-100 transition-all active:scale-95">
+            <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2.5 bg-red-50/80 text-red-600 rounded-xl text-xs font-bold hover:bg-red-100 transition-colors duration-200 active:scale-95">
               <LogOut className="w-3.5 h-3.5" /> Keluar
             </button>
           ) : (
-            <button onClick={() => navigate('/login')} className="px-5 py-2 bg-[#FF8C00] text-white rounded-xl text-xs font-black shadow-md shadow-orange-500/20 active:scale-95">
+            <button onClick={() => navigate('/login')} className="px-5 py-2.5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-xl text-xs font-bold shadow-md shadow-orange-500/25 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-200 active:scale-95">
               Masuk
             </button>
           )}
         </div>
 
-        <div className="px-5 py-5">
+        <div className="px-5 pb-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-3xl font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent">Kukusan-Go</h1>
+              <h1 className="text-2xl font-black bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] bg-clip-text text-transparent tracking-tight">Kukusan-Go</h1>
               <p className="text-xs text-gray-500 mt-0.5 font-medium">Bantu warga Kukusan hari ini</p>
             </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full text-white text-xs font-bold shadow-md">
-              <TrendingUp className="w-3.5 h-3.5" /> {filteredTasks.length} Tugas
-            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/90 rounded-full text-xs font-bold text-gray-700 border border-gray-100 shadow-sm">
+              <TrendingUp className="w-3.5 h-3.5 text-[#FF8C00]" /> {filteredTasks.length}
+            </span>
           </div>
           
           <div className="relative">
-            <button onClick={() => setShowLocationMenu(!showLocationMenu)} className="flex items-center gap-3 px-5 py-3.5 bg-white rounded-2xl w-full shadow-sm border border-gray-200/50 active:scale-[0.99] transition-all">
-              <MapPin className="w-4 h-4 text-[#FF8C00]" />
-              <span className="flex-1 text-left text-sm font-bold text-gray-700">{selectedLocation}</span>
-              <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showLocationMenu ? 'rotate-180' : ''}`} />
+            <button 
+              onClick={() => setShowLocationMenu(!showLocationMenu)} 
+              className="flex items-center gap-3 px-4 py-3.5 bg-white rounded-2xl w-full shadow-sm border border-gray-100 hover:border-orange-200/60 hover:shadow-md transition-all duration-200"
+            >
+              <MapPin className="w-4 h-4 text-[#FF8C00] shrink-0" />
+              <span className="flex-1 text-left text-sm font-semibold text-gray-700">{selectedLocation}</span>
+              <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${showLocationMenu ? 'rotate-180' : ''}`} />
             </button>
 
             {showLocationMenu && (
-              <div className="absolute top-full mt-2 w-full bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-30">
-                <button onClick={() => { setSelectedLocation('Semua Lokasi'); setShowLocationMenu(false); }} className="w-full px-5 py-4 text-left hover:bg-orange-50 text-sm font-bold">Semua Lokasi</button>
+              <div className="absolute top-full mt-2 w-full bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-30">
+                <button onClick={() => { setSelectedLocation('Semua Lokasi'); setShowLocationMenu(false); }} className="w-full px-4 py-3.5 text-left text-sm font-medium hover:bg-orange-50/80 transition-colors first:rounded-t-2xl">Semua Lokasi</button>
                 {locations.map((loc) => (
-                  <button key={loc} onClick={() => { setSelectedLocation(loc); setShowLocationMenu(false); }} className="w-full px-5 py-4 text-left hover:bg-orange-50 text-sm font-bold">{loc}</button>
+                  <button key={loc} onClick={() => { setSelectedLocation(loc); setShowLocationMenu(false); }} className="w-full px-4 py-3.5 text-left text-sm font-medium hover:bg-orange-50/80 transition-colors last:rounded-b-2xl">{loc}</button>
                 ))}
               </div>
             )}
@@ -178,14 +181,17 @@ export function HomeFeed() {
         </div>
       </div>
 
-      <div className="px-5 pt-6 space-y-5">
+      <div className="px-5 pt-6 space-y-4">
         {loading ? (
-          <div className="text-center py-20"><Loader2 className="w-8 h-8 text-[#FF8C00] animate-spin mx-auto" /></div>
+          <div className="flex flex-col items-center justify-center py-24 gap-4">
+            <Loader2 className="w-10 h-10 text-[#FF8C00] animate-spin" />
+            <p className="text-sm text-gray-500 font-medium">Memuat tugas...</p>
+          </div>
         ) : filteredTasks.map((task) => (
           <div
             key={task._id}
             onClick={() => navigate(`/task/${task._id}`)}
-            className="bg-white rounded-[32px] p-5 shadow-xl border border-gray-50 relative overflow-hidden active:scale-[0.98] transition-all"
+            className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100/80 hover:shadow-md hover:border-orange-100/80 active:scale-[0.99] transition-all duration-200 cursor-pointer"
           >
             <div className="flex justify-between items-start mb-2">
               <h3 className="font-black text-gray-800 text-lg leading-tight flex-1 pr-4">{task.title}</h3>
@@ -221,30 +227,34 @@ export function HomeFeed() {
               {task.status === 'open' ? (
                 <>
                   {task.user === currentUserId ? (
-                    <div className="px-6 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    <span className="px-5 py-2.5 bg-gray-100 rounded-xl text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                       Tugas Milikmu
-                    </div>
+                    </span>
                   ) : (
                     <button 
                       onClick={(e) => handleTakeTask(e, task._id)}
-                      className="px-8 py-3 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-2xl font-black text-sm shadow-lg shadow-orange-500/20 transition-all active:scale-95"
+                      className="px-6 py-2.5 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] text-white rounded-xl font-bold text-sm shadow-md shadow-orange-500/25 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-200 active:scale-95"
                     >
                       Ambil
                     </button>
                   )}
                 </>
               ) : (
-                <div className="px-6 py-3 bg-gray-100 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                <span className="px-5 py-2.5 bg-gray-100 rounded-xl text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                   {task.status === 'completed' ? 'Selesai' : 'Diambil'}
-                </div>
+                </span>
               )}
             </div>
           </div>
         ))}
       </div>
 
-      <button onClick={() => navigate('/create')} className="fixed bottom-8 right-6 w-16 h-16 bg-gradient-to-r from-[#FF8C00] to-[#FF6B00] rounded-2xl shadow-2xl flex items-center justify-center active:scale-90 transition-all z-30">
-        <Plus className="w-8 h-8 text-white" />
+      <button 
+        onClick={() => navigate('/create')} 
+        className="fixed bottom-8 right-6 w-14 h-14 bg-gradient-to-br from-[#FF8C00] to-[#FF6B00] rounded-2xl shadow-lg shadow-orange-500/30 flex items-center justify-center hover:scale-105 hover:shadow-xl hover:shadow-orange-500/40 active:scale-95 transition-all duration-200 z-30"
+        aria-label="Buat tugas baru"
+      >
+        <Plus className="w-7 h-7 text-white" />
       </button>
     </div>
   );

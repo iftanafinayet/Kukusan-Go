@@ -4,7 +4,7 @@ import { CreateTask } from './component/CreateTask';
 import { TaskDetail } from './component/TaskDetail';
 import { Login } from './component/Login';
 import { Register } from './component/Register';
-import { MyTasks } from './component/myTasks';
+import { MyTasks } from './component/MyTasks';
 import { Profile } from './component/Profile';
 
 export const AppRoutes = () => {

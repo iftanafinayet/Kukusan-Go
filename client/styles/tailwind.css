@@ -5,3 +5,9 @@
   --color-secondary: #F3F4F6;
   --radius-kukusan: 16px;
 }
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}
